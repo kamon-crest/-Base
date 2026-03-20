@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>&Base — 品質管理基盤</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#12141c;--bg2:#1c1f2e;--bg3:#1a1e30;
+--surface:rgba(255,255,255,.05);--surface2:rgba(255,255,255,.08);
+--border:#2a2e3e;--border2:rgba(255,255,255,.12);
+--primary:#0d9b9b;--primary-light:#4ecdc4;--primary-dark:#087f7f;--primary-dim:rgba(13,155,155,.15);
+--accent:#e8832a;--accent-dim:rgba(232,131,42,.12);
+--gold:#c9a55a;
+--text:#d4d8e0;--text2:rgba(212,216,224,.6);--text3:rgba(212,216,224,.35);
+--green:#22c55e;--green-dim:rgba(34,197,94,.12);
+--yellow:#eab308;--yellow-dim:rgba(234,179,8,.12);
+--red:#ef4444;--red-dim:rgba(239,68,68,.12);
+--r-sm:8px;--r-md:12px;--r-lg:16px;
+--shadow-sm:0 1px 3px rgba(0,0,0,.3);--shadow-md:0 4px 12px rgba(0,0,0,.4);
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;font-size:14px;overflow:hidden}
+.app{display:flex;height:100vh}
+
+/* Sidebar */
+.sidebar{width:240px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-logo{padding:20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+.sidebar-logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--primary),var(--primary-light));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.sidebar-logo-text{font-size:16px;font-weight:800;color:var(--text)}
+.sidebar-logo-text span{color:var(--primary-light);font-size:11px;font-weight:600;display:block;margin-top:1px}
+.sidebar-nav{flex:1;padding:12px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-md);cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--surface);color:var(--text)}
+.nav-item.active{background:var(--primary-dim);color:var(--primary-light)}
+.nav-item-icon{width:20px;text-align:center;font-size:16px}
+.nav-badge{margin-left:auto;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:800;background:var(--red-dim);color:var(--red)}
+.sidebar-footer{padding:16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.sidebar-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-light));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+.sidebar-user{font-size:12px;font-weight:700}
+.sidebar-role{font-size:10px;color:var(--text3);margin-top:1px}
+
+/* Main */
+.main{flex:1;overflow-y:auto;padding:24px 32px;position:relative}
+.screen{display:none;animation:fadeIn .3s ease}
+.screen.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.page-title{font-size:22px;font-weight:800;color:var(--text);letter-spacing:-.3px}
+.page-subtitle{font-size:13px;color:var(--text3);margin-top:4px}
+
+/* Buttons */
+.btn{padding:9px 18px;border-radius:var(--r-md);font-size:13px;font-weight:700;border:none;cursor:pointer;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;box-shadow:0 4px 12px rgba(13,155,155,.25)}
+.btn-ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+
+/* Summary Cards */
+.summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.summary-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px}
+.summary-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.summary-value{font-size:28px;font-weight:900}
+.summary-sub{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* Project Cards */
+.section-title{font-size:14px;font-weight:800;color:var(--text2);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.project-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;margin-bottom:28px}
+.project-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;cursor:pointer;transition:all .2s;position:relative}
+.project-card:hover{border-color:var(--primary);box-shadow:var(--shadow-md)}
+.pc-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.pc-logo{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
+.pc-name{font-size:15px;font-weight:800}
+.pc-industry{font-size:11px;color:var(--text3);margin-top:2px}
+.pc-score{margin-left:auto;text-align:center}
+.pc-score-num{font-size:24px;font-weight:900;line-height:1}
+.pc-score-label{font-size:9px;font-weight:700;color:var(--text3);margin-top:2px;text-transform:uppercase;letter-spacing:.5px}
+.score-green{color:var(--green)}
+.score-yellow{color:var(--yellow)}
+.score-red{color:var(--red)}
+.pc-body{margin-bottom:14px}
+.pc-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:6px}
+.pc-label{color:var(--text3);font-weight:600}
+.pc-val{font-weight:700}
+.progress-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:3px;transition:width .5s}
+.pc-footer{display:flex;gap:6px;flex-wrap:wrap}
+.pc-alert{padding:4px 8px;border-radius:6px;font-size:10px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.alert-high{background:var(--red-dim);color:var(--red)}
+.alert-medium{background:var(--yellow-dim);color:var(--yellow)}
+.alert-low{background:var(--green-dim);color:var(--green)}
+
+/* Alerts Section */
+.alert-list{display:flex;flex-direction:column;gap:8px;margin-bottom:28px}
+.alert-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md);cursor:pointer;transition:all .15s}
+.alert-item:hover{border-color:var(--accent)}
+.alert-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.alert-dot.high{background:var(--red)}
+.alert-dot.medium{background:var(--yellow)}
+.alert-content{flex:1}
+.alert-msg{font-size:13px;font-weight:700}
+.alert-meta{font-size:11px;color:var(--text3);margin-top:2px}
+.alert-time{font-size:11px;color:var(--text3);white-space:nowrap}
+
+/* Detail Screen */
+.detail-back{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text3);cursor:pointer;margin-bottom:16px;font-weight:600;background:none;border:none;font-family:inherit}
+.detail-back:hover{color:var(--primary-light)}
+.detail-header{display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.detail-logo{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff}
+.detail-info h2{font-size:20px;font-weight:800}
+.detail-info p{font-size:13px;color:var(--text3);margin-top:4px}
+.detail-score{margin-left:auto;text-align:center;padding:12px 20px;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--bg)}
+.detail-score-num{font-size:36px;font-weight:900;line-height:1}
+.detail-score-label{font-size:10px;color:var(--text3);margin-top:4px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.detail-stat{padding:16px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md)}
+.detail-stat-label{font-size:11px;color:var(--text3);font-weight:700;margin-bottom:6px}
+.detail-stat-value{font-size:16px;font-weight:800}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--surface);border-radius:var(--r-md);padding:4px;width:fit-content}
+.tab{padding:8px 16px;border-radius:var(--r-sm);font-size:12px;font-weight:700;cursor:pointer;color:var(--text3);background:none;border:none;font-family:inherit;transition:all .15s}
+.tab.active{background:var(--primary-dim);color:var(--primary-light)}
+
+/* AI Evaluation */
+.eval-section{margin-bottom:24px}
+.eval-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:18px;margin-bottom:12px}
+.eval-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.eval-card-title{font-size:14px;font-weight:800}
+.eval-score-badge{padding:4px 12px;border-radius:20px;font-size:13px;font-weight:800}
+.eval-items{display:flex;flex-direction:column;gap:8px}
+.eval-item{display:flex;align-items:center;gap:10px}
+.eval-item-label{font-size:12px;color:var(--text2);width:140px;flex-shrink:0}
+.eval-bar{flex:1;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden}
+.eval-bar-fill{height:100%;border-radius:3px}
+.eval-item-score{font-size:12px;font-weight:800;width:30px;text-align:right}
+
+/* Issues */
+.issue-item{display:flex;align-items:flex-start;gap:10px;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:8px}
+.issue-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.issue-dot.open{background:var(--red)}
+.issue-dot.progress{background:var(--yellow)}
+.issue-dot.done{background:var(--green)}
+.issue-text{font-size:13px;font-weight:600}
+.issue-status{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* Meeting Notes */
+.note-item{padding:14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:10px;cursor:pointer;transition:all .15s}
+.note-item:hover{border-color:var(--primary)}
+.note-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.note-date{font-size:13px;font-weight:800}
+.note-badge{padding:2px 8px;border-radius:6px;font-size:10px;font-weight:700;background:var(--primary-dim);color:var(--primary-light)}
+.note-summary{font-size:12px;color:var(--text2);line-height:1.7}
+.note-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.note-tag{padding:3px 8px;border-radius:6px;font-size:10px;font-weight:700}
+.note-tag.decision{background:rgba(34,197,94,.1);color:var(--green)}
+.note-tag.action{background:rgba(234,179,8,.1);color:var(--yellow)}
+.note-tag.concern{background:rgba(239,68,68,.1);color:var(--red)}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .25s}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:28px;width:520px;max-width:90vw;max-height:85vh;overflow-y:auto}
+.modal-title{font-size:18px;font-weight:800;margin-bottom:16px}
+.form-group{margin-bottom:16px}
+.form-label{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;display:block}
+.form-input{width:100%;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--r-sm);color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border-color .15s}
+.form-input:focus{border-color:var(--primary)}
+.form-input::placeholder{color:var(--text3)}
+textarea.form-input{min-height:120px;resize:vertical}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+
+/* Upload area */
+.upload-area{border:2px dashed var(--border);border-radius:var(--r-lg);padding:40px;text-align:center;cursor:pointer;transition:all .2s}
+.upload-area:hover{border-color:var(--primary);background:var(--primary-dim)}
+.upload-icon{font-size:36px;margin-bottom:10px}
+.upload-text{font-size:13px;color:var(--text2)}
+.upload-hint{font-size:11px;color:var(--text3);margin-top:6px}
+
+/* AI Summary animation */
+.ai-typing{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:12px;background:var(--primary-dim);font-size:11px;font-weight:700;color:var(--primary-light)}
+.ai-typing-dot{width:4px;height:4px;border-radius:50%;background:var(--primary-light);animation:blink 1.2s infinite}
+.ai-typing-dot:nth-child(2){animation-delay:.2s}
+.ai-typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 20px;font-size:13px;font-weight:700;z-index:200;opacity:0;transform:translateY(10px);transition:all .3s;box-shadow:var(--shadow-md)}
+.toast.show{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-icon">&amp;</div>
+    <div class="sidebar-logo-text">&Base<span>Quality Platform</span></div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" onclick="showScreen('dashboard')"><span class="nav-item-icon">&#9638;</span>ダッシュボード</div>
+    <div class="nav-item" onclick="showScreen('dashboard')"><span class="nav-item-icon">&#128203;</span>案件一覧</div>
+    <div class="nav-item" onclick="showScreen('dashboard')"><span class="nav-item-icon">&#9888;</span>アラート<span class="nav-badge">3</span></div>
+    <div class="nav-item" onclick="openNewProject()"><span class="nav-item-icon">&#10010;</span>案件登録</div>
+    <div class="nav-item" onclick="showScreen('upload')"><span class="nav-item-icon">&#128196;</span>議事録・ドキュメント</div>
+    <div class="nav-item" onclick="showScreen('report')"><span class="nav-item-icon">&#128221;</span>業務報告書</div>
+    <div class="nav-item" onclick="showScreen('invoice')"><span class="nav-item-icon">&#128181;</span>請求管理</div>
+    <div class="nav-item" onclick="showScreen('suggest')"><span class="nav-item-icon">&#128161;</span>AI提案<span class="nav-badge" style="background:var(--primary-dim);color:var(--primary-light)">2</span></div>
+    <div style="height:1px;background:var(--border);margin:8px 0"></div>
+    <div class="nav-item" onclick="showScreen('aifeedback')"><span class="nav-item-icon">&#128172;</span>AIに言わせる<span class="nav-badge" style="background:var(--accent-dim);color:var(--accent)">NEW</span></div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-avatar">S</div>
+    <div><div class="sidebar-user">佐藤 拓弥</div><div class="sidebar-role">Kamon 管理者</div></div>
+  </div>
+</aside>
+
+<!-- Main Content -->
+<main class="main">
+
+<!-- ====== DASHBOARD ====== -->
+<div class="screen active" id="screen-dashboard">
+  <div class="page-header">
+    <div><div class="page-title">ダッシュボード</div><div class="page-subtitle">全案件の健全性を一覧で確認</div></div>
+    <button class="btn btn-primary" onclick="openNewProject()">&#10010; 新規案件登録</button>
+  </div>
+
+  <div class="summary-row">
+    <div class="summary-card"><div class="summary-label">稼働中案件</div><div class="summary-value" style="color:var(--primary-light)">3</div><div class="summary-sub">前月比 +1</div></div>
+    <div class="summary-card"><div class="summary-label">平均健全性</div><div class="summary-value" style="color:var(--yellow)">65</div><div class="summary-sub">/ 100</div></div>
+    <div class="summary-card"><div class="summary-label">アラート</div><div class="summary-value" style="color:var(--red)">3</div><div class="summary-sub">要対応 2件</div></div>
+    <div class="summary-card"><div class="summary-label">今月終了予定</div><div class="summary-value">1</div><div class="summary-sub">株式会社ABC</div></div>
+  </div>
+
+  <!-- KPI Section -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px">
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;margin-bottom:6px">月次請求合計</div>
+      <div style="font-size:20px;font-weight:900;color:var(--primary-light)">&#165;2,480,000</div>
+      <div style="font-size:10px;color:var(--green);margin-top:4px">+12% vs 先月</div>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;margin-bottom:6px">炎上未然防止</div>
+      <div style="font-size:20px;font-weight:900;color:var(--green)">3</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px">件（今月の早期対応）</div>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;margin-bottom:6px">案件継続率</div>
+      <div style="font-size:20px;font-weight:900;color:var(--green)">94%</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px">直近6ヶ月</div>
+    </div>
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);padding:16px">
+      <div style="font-size:10px;font-weight:700;color:var(--text3);letter-spacing:.8px;margin-bottom:6px">AI代弁送信数</div>
+      <div style="font-size:20px;font-weight:900;color:var(--accent)">7</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px">今月 / 目標5件</div>
+    </div>
+  </div>
+
+  <div class="section-title">案件一覧</div>
+  <div class="project-grid">
+    <!-- Project 1: Green -->
+    <div class="project-card" onclick="showDetail(0)">
+      <div class="pc-header">
+        <div class="pc-logo" style="background:linear-gradient(135deg,#0d9b9b,#4ecdc4)">AB</div>
+        <div><div class="pc-name">株式会社ABC</div><div class="pc-industry">UI/UXデザインリニューアル</div></div>
+        <div class="pc-score"><div class="pc-score-num score-green">85</div><div class="pc-score-label">Health</div></div>
+      </div>
+      <div class="pc-body">
+        <div class="pc-row"><span class="pc-label">フリーランス</span><span class="pc-val">田中 美咲（デザイナー）</span></div>
+        <div class="pc-row"><span class="pc-label">契約期間</span><span class="pc-val">2026/01 〜 2026/06</span></div>
+        <div class="pc-row"><span class="pc-label">進捗率</span><span class="pc-val">60%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:60%;background:var(--green)"></div></div>
+      </div>
+      <div class="pc-footer"><div class="pc-alert alert-low">&#10003; 問題なし</div></div>
+    </div>
+    <!-- Project 2: Red -->
+    <div class="project-card" onclick="showDetail(1)">
+      <div class="pc-header">
+        <div class="pc-logo" style="background:linear-gradient(135deg,#ef4444,#f97316)">XY</div>
+        <div><div class="pc-name">株式会社XYZ</div><div class="pc-industry">基幹システムAPI開発</div></div>
+        <div class="pc-score"><div class="pc-score-num score-red">42</div><div class="pc-score-label">Health</div></div>
+      </div>
+      <div class="pc-body">
+        <div class="pc-row"><span class="pc-label">フリーランス</span><span class="pc-val">鈴木 太郎（エンジニア）</span></div>
+        <div class="pc-row"><span class="pc-label">契約期間</span><span class="pc-val">2025/11 〜 2026/05</span></div>
+        <div class="pc-row"><span class="pc-label">進捗率</span><span class="pc-val">30%（予定比 -20%）</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:30%;background:var(--red)"></div></div>
+      </div>
+      <div class="pc-footer">
+        <div class="pc-alert alert-high">&#9888; 要件変更頻発</div>
+        <div class="pc-alert alert-high">&#9888; 納品遅延3件</div>
+      </div>
+    </div>
+    <!-- Project 3: Yellow -->
+    <div class="project-card" onclick="showDetail(2)">
+      <div class="pc-header">
+        <div class="pc-logo" style="background:linear-gradient(135deg,#eab308,#f59e0b)">DE</div>
+        <div><div class="pc-name">合同会社DEF</div><div class="pc-industry">マーケティング戦略支援</div></div>
+        <div class="pc-score"><div class="pc-score-num score-yellow">68</div><div class="pc-score-label">Health</div></div>
+      </div>
+      <div class="pc-body">
+        <div class="pc-row"><span class="pc-label">フリーランス</span><span class="pc-val">佐藤 健一（マーケター）</span></div>
+        <div class="pc-row"><span class="pc-label">契約期間</span><span class="pc-val">2026/02 〜 2026/08</span></div>
+        <div class="pc-row"><span class="pc-label">進捗率</span><span class="pc-val">45%</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:45%;background:var(--yellow)"></div></div>
+      </div>
+      <div class="pc-footer">
+        <div class="pc-alert alert-medium">&#9888; コミュニケーション減少</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">最新アラート</div>
+  <div class="alert-list">
+    <div class="alert-item" onclick="showDetail(1)"><div class="alert-dot high"></div><div class="alert-content"><div class="alert-msg">株式会社XYZ — 直近2回の定例で要件変更が頻発しています</div><div class="alert-meta">AI分析: スコープの再定義を推奨 / Kamon CSによる三者面談を提案</div></div><div class="alert-time">2時間前</div></div>
+    <div class="alert-item" onclick="showDetail(1)"><div class="alert-dot high"></div><div class="alert-content"><div class="alert-msg">株式会社XYZ — 納品物の遅延が3件発生</div><div class="alert-meta">予定日を平均5日超過。進捗率が予定比-20%</div></div><div class="alert-time">1日前</div></div>
+    <div class="alert-item" onclick="showDetail(2)"><div class="alert-dot medium"></div><div class="alert-content"><div class="alert-msg">合同会社DEF — コミュニケーション頻度が先月比50%減少</div><div class="alert-meta">AI提案: 次回定例で期待値のすり合わせを推奨</div></div><div class="alert-time">3日前</div></div>
+  </div>
+</div>
+
+<!-- ====== DETAIL ====== -->
+<div class="screen" id="screen-detail">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+    <button class="detail-back" onclick="showScreen('dashboard')">&#8592; ダッシュボードに戻る</button>
+    <button class="btn" style="background:var(--accent);color:#fff;box-shadow:0 4px 12px rgba(232,131,42,.25)" onclick="openAiFeedbackFor()">&#128172; AIに言わせる</button>
+  </div>
+  <div class="detail-header" id="detailHeader"></div>
+  <div class="detail-grid" id="detailGrid"></div>
+  <div class="tabs" id="detailTabs">
+    <button class="tab active" onclick="showDetailTab('eval')">AI評価</button>
+    <button class="tab" onclick="showDetailTab('notes')">議事録</button>
+    <button class="tab" onclick="showDetailTab('issues')">課題</button>
+  </div>
+  <div id="detailTabContent"></div>
+</div>
+
+<!-- ====== UPLOAD ====== -->
+<div class="screen" id="screen-upload">
+  <button class="detail-back" onclick="showScreen('dashboard')">&#8592; ダッシュボードに戻る</button>
+  <div class="page-header"><div><div class="page-title">議事録・ドキュメント管理</div><div class="page-subtitle">連携フォルダを自動監視し、新規ファイルをAIが即座に分析します</div></div></div>
+
+  <!-- Folder Sync Status -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:24px">
+    <div class="eval-card" style="margin-bottom:0">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:32px;height:32px;border-radius:8px;background:var(--green-dim);display:flex;align-items:center;justify-content:center;font-size:16px">&#128194;</div>
+        <div><div style="font-size:13px;font-weight:800">株式会社ABC</div><div style="font-size:10px;color:var(--text3)">Google Drive連携</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px"><div style="width:6px;height:6px;border-radius:50%;background:var(--green)"></div><span style="color:var(--green);font-weight:700">同期中</span><span style="color:var(--text3);margin-left:auto">最終: 2分前</span></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px">議事録 8件 / 納品物 12件</div>
+    </div>
+    <div class="eval-card" style="margin-bottom:0">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:32px;height:32px;border-radius:8px;background:var(--green-dim);display:flex;align-items:center;justify-content:center;font-size:16px">&#128194;</div>
+        <div><div style="font-size:13px;font-weight:800">株式会社XYZ</div><div style="font-size:10px;color:var(--text3)">Google Drive連携</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px"><div style="width:6px;height:6px;border-radius:50%;background:var(--green)"></div><span style="color:var(--green);font-weight:700">同期中</span><span style="color:var(--text3);margin-left:auto">最終: 15分前</span></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px">議事録 14件 / 納品物 6件</div>
+    </div>
+    <div class="eval-card" style="margin-bottom:0">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:32px;height:32px;border-radius:8px;background:var(--yellow-dim);display:flex;align-items:center;justify-content:center;font-size:16px">&#128194;</div>
+        <div><div style="font-size:13px;font-weight:800">合同会社DEF</div><div style="font-size:10px;color:var(--text3)">Google Drive連携</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px"><div style="width:6px;height:6px;border-radius:50%;background:var(--yellow)"></div><span style="color:var(--yellow);font-weight:700">要確認</span><span style="color:var(--text3);margin-left:auto">最終: 3日前</span></div>
+      <div style="font-size:11px;color:var(--text3);margin-top:6px">議事録 5件 / 納品物 3件</div>
+    </div>
+  </div>
+
+  <!-- Recent Auto-Detected Files -->
+  <div class="section-title">最近自動検出されたファイル</div>
+  <div style="margin-bottom:24px">
+    <div class="note-item" onclick="showAutoAnalysis()">
+      <div class="note-header">
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px">&#128196;</span><div class="note-date">XYZ社_定例議事録_20260318.docx</div></div>
+        <div class="ai-typing"><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span> 分析待ち</div>
+      </div>
+      <div class="note-summary" style="margin-top:6px">Google Drive「Kamon/XYZ社/議事録/」から自動取得 — 2026/03/18 15:32</div>
+    </div>
+    <div class="note-item">
+      <div class="note-header">
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px">&#128196;</span><div class="note-date">ABC社_デザインカンプv2_レビュー議事録.docx</div></div>
+        <div class="note-badge">AI分析済み</div>
+      </div>
+      <div class="note-summary" style="margin-top:6px">Google Drive「Kamon/ABC社/議事録/」から自動取得 — 2026/03/15 11:20</div>
+      <div class="note-tags"><span class="note-tag decision">決定事項 2件</span><span class="note-tag action">宿題 3件</span></div>
+    </div>
+    <div class="note-item">
+      <div class="note-header">
+        <div style="display:flex;align-items:center;gap:8px"><span style="font-size:16px">&#128230;</span><div class="note-date">DEF社_SNS運用レポート_3月.pdf</div></div>
+        <div class="note-badge">AI分析済み</div>
+      </div>
+      <div class="note-summary" style="margin-top:6px">Google Drive「Kamon/DEF社/納品物/」から自動取得 — 2026/03/12 18:05</div>
+      <div class="note-tags"><span class="note-tag action">KPI進捗確認必要</span></div>
+    </div>
+  </div>
+
+  <!-- Manual upload fallback -->
+  <div class="section-title">手動アップロード（フォルダ未連携の場合）</div>
+  <div class="form-group">
+    <label class="form-label">対象案件</label>
+    <select class="form-input" id="uploadProject">
+      <option value="">案件を選択</option>
+      <option>株式会社ABC — UI/UXデザインリニューアル</option>
+      <option selected>株式会社XYZ — 基幹システムAPI開発</option>
+      <option>合同会社DEF — マーケティング戦略支援</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label class="form-label">議事録テキスト</label>
+    <textarea class="form-input" placeholder="議事録の内容を貼り付け..." id="noteText" rows="6"></textarea>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <button class="btn btn-primary" onclick="analyzeNote()">&#129302; AIで分析する</button>
+    <span class="ai-typing" id="aiTyping" style="display:none"><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span> AI分析中...</span>
+  </div>
+  <div id="aiResult" style="margin-top:20px"></div>
+</div>
+
+<!-- ====== REPORT: 業務報告書 ====== -->
+<div class="screen" id="screen-report">
+  <button class="detail-back" onclick="showScreen('dashboard')">&#8592; ダッシュボードに戻る</button>
+  <div class="page-header"><div><div class="page-title">業務報告書</div><div class="page-subtitle">AIが議事録・納品物・稼働データから業務報告書を自動生成します</div></div></div>
+
+  <!-- Excel稼働時間連携ステータス -->
+  <div style="margin-bottom:20px;padding:14px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r-lg);display:flex;align-items:center;gap:14px">
+    <div style="width:40px;height:40px;border-radius:10px;background:rgba(34,197,94,.12);display:flex;align-items:center;justify-content:center;font-size:18px">&#128203;</div>
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:800">フリーランス稼働時間Excel連携</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:2px">所定フォーマットのExcelファイルをKamonフォルダに格納すると、稼働時間が自動反映されます</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div style="display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;background:var(--green-dim);font-size:10px;font-weight:700;color:var(--green)"><div style="width:5px;height:5px;border-radius:50%;background:var(--green)"></div>田中: 取込済</div>
+      <div style="display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;background:var(--green-dim);font-size:10px;font-weight:700;color:var(--green)"><div style="width:5px;height:5px;border-radius:50%;background:var(--green)"></div>鈴木: 取込済</div>
+      <div style="display:flex;align-items:center;gap:4px;padding:4px 10px;border-radius:6px;background:var(--yellow-dim);font-size:10px;font-weight:700;color:var(--yellow)"><div style="width:5px;height:5px;border-radius:50%;background:var(--yellow)"></div>佐藤: 未提出</div>
+    </div>
+    <button class="btn btn-ghost" style="font-size:11px;padding:6px 12px" onclick="showToast('&#128203; 稼働時間テンプレートをダウンロードしました')">テンプレDL</button>
+  </div>
+
+  <div class="project-grid" style="grid-template-columns:1fr">
+    <!-- ABC -->
+    <div class="eval-card" id="report-abc">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="pc-logo" style="background:linear-gradient(135deg,#0d9b9b,#4ecdc4);width:36px;height:36px;font-size:12px">AB</div>
+          <div><div style="font-size:14px;font-weight:800">株式会社ABC — 2026年3月</div><div style="font-size:11px;color:var(--text3)">UI/UXデザインリニューアル / 田中 美咲</div></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <div style="padding:3px 8px;border-radius:6px;background:var(--green-dim);font-size:10px;font-weight:700;color:var(--green)">稼働: 18日 (Excel取込)</div>
+          <div class="note-badge">生成済み</div>
+        </div>
+      </div>
+      <div id="report-abc-view" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:14px;margin-bottom:14px;font-size:12px;color:var(--text2);line-height:1.8">
+        <div style="font-weight:800;color:var(--text);margin-bottom:6px">業務報告書（AI自動生成ドラフト）</div>
+        <b>1. 実施業務</b><br>- デザインカンプ第2版の制作・提出（3/8）<br>- ABC社レビューを受けた修正対応（3/15）<br>- モバイル版ワイヤーフレームの設計着手<br><br>
+        <b>2. 成果物</b><br>- デザインカンプ v2（Figma 12画面）<br>- デザインガイドライン ドラフト<br><br>
+        <b>3. 稼働実績（Excel自動取込）</b><br>- 稼働日数: 18日 / 単価: &#165;50,000/日 / 合計: &#165;900,000<br><br>
+        <b>4. 課題・懸念</b><br>- デザインガイドラインの最終承認が未完了<br>- モバイル版のブレイクポイント仕様が未確定<br><br>
+        <b>5. 来月の予定</b><br>- モバイル版デザインカンプ制作<br>- プロトタイプ（インタラクション）の構築開始
+      </div>
+      <div id="report-abc-edit" style="display:none;margin-bottom:14px">
+        <textarea class="form-input" id="report-abc-textarea" style="min-height:280px;font-size:12px;line-height:1.8">業務報告書（AI自動生成ドラフト）
+
+1. 実施業務
+- デザインカンプ第2版の制作・提出（3/8）
+- ABC社レビューを受けた修正対応（3/15）
+- モバイル版ワイヤーフレームの設計着手
+
+2. 成果物
+- デザインカンプ v2（Figma 12画面）
+- デザインガイドライン ドラフト
+
+3. 稼働実績（Excel自動取込）
+- 稼働日数: 18日 / 単価: ¥50,000/日 / 合計: ¥900,000
+
+4. 課題・懸念
+- デザインガイドラインの最終承認が未完了
+- モバイル版のブレイクポイント仕様が未確定
+
+5. 来月の予定
+- モバイル版デザインカンプ制作
+- プロトタイプ（インタラクション）の構築開始</textarea>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--text3)">送信先:</div>
+        <div style="padding:4px 10px;border-radius:6px;background:var(--surface2);font-size:12px;font-weight:700">yamada@abc-corp.co.jp</div>
+        <div style="padding:4px 10px;border-radius:6px;background:var(--surface2);font-size:12px;font-weight:700">tanaka@freelance.com</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="showToast('&#9993; 業務報告書をyamada@abc-corp.co.jpに送信しました')">&#9993; メール送信</button>
+        <button class="btn btn-ghost" onclick="showToast('&#128203; PDF出力しました')">&#128203; PDF出力</button>
+        <button class="btn btn-ghost" id="edit-abc-btn" onclick="toggleReportEdit('abc')">&#9998; 編集する</button>
+        <button class="btn btn-ghost" style="border-color:var(--primary);color:var(--primary-light)" onclick="showToast('&#129302; 田中さんへAIヒアリングを送信しました：「モバイル版の仕様確定時期について教えてください」')">&#129302; AIに聞く</button>
+      </div>
+    </div>
+
+    <!-- XYZ -->
+    <div class="eval-card" id="report-xyz">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="pc-logo" style="background:linear-gradient(135deg,#ef4444,#f97316);width:36px;height:36px;font-size:12px">XY</div>
+          <div><div style="font-size:14px;font-weight:800">株式会社XYZ — 2026年3月</div><div style="font-size:11px;color:var(--text3)">基幹システムAPI開発 / 鈴木 太郎</div></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <div style="padding:3px 8px;border-radius:6px;background:var(--green-dim);font-size:10px;font-weight:700;color:var(--green)">稼働: 160h (Excel取込)</div>
+          <div class="note-badge">生成済み</div>
+        </div>
+      </div>
+      <div id="report-xyz-view" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:14px;margin-bottom:14px;font-size:12px;color:var(--text2);line-height:1.8">
+        <div style="font-weight:800;color:var(--text);margin-bottom:6px">業務報告書（AI自動生成ドラフト）</div>
+        <b>1. 実施業務</b><br>- API設計書のレビュー対応・修正（3/4〜3/18）<br>- ユーザー認証モジュールの実装（進行中・遅延あり）<br>- OAuth対応の追加要件への設計変更<br><br>
+        <b>2. 成果物</b><br>- API設計書 v3（レビュー修正済み）<br>- 認証モジュール 実装途中（60%）<br><br>
+        <b>3. 稼働実績（Excel自動取込）</b><br>- 稼働時間: 160h / 単価: &#165;6,000/h / 合計: &#165;960,000<br>- <span style="color:var(--red)">仕様変更による超過分: +20h (&#165;120,000)</span><br><br>
+        <b>4. 課題・懸念</b><br>- <span style="color:var(--red)">仕様変更が頻繁に発生し、工数が当初見積りを超過</span><br>- <span style="color:var(--red)">テスト環境の構築がXYZ社側で滞っている</span><br>- 認証モジュールの実装が予定より1週間遅延<br><br>
+        <b>5. 来月の予定</b><br>- スコープ再定義後の実装再開<br>- テスト環境でのAPI結合テスト
+      </div>
+      <div id="report-xyz-edit" style="display:none;margin-bottom:14px">
+        <textarea class="form-input" id="report-xyz-textarea" style="min-height:280px;font-size:12px;line-height:1.8">業務報告書（AI自動生成ドラフト）
+
+1. 実施業務
+- API設計書のレビュー対応・修正（3/4〜3/18）
+- ユーザー認証モジュールの実装（進行中・遅延あり）
+- OAuth対応の追加要件への設計変更
+
+2. 成果物
+- API設計書 v3（レビュー修正済み）
+- 認証モジュール 実装途中（60%）
+
+3. 稼働実績（Excel自動取込）
+- 稼働時間: 160h / 単価: ¥6,000/h / 合計: ¥960,000
+- ※仕様変更による超過分: +20h (¥120,000)
+
+4. 課題・懸念
+- 仕様変更が頻繁に発生し、工数が当初見積りを超過
+- テスト環境の構築がXYZ社側で滞っている
+- 認証モジュールの実装が予定より1週間遅延
+
+5. 来月の予定
+- スコープ再定義後の実装再開
+- テスト環境でのAPI結合テスト</textarea>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--text3)">送信先:</div>
+        <div style="padding:4px 10px;border-radius:6px;background:var(--surface2);font-size:12px;font-weight:700">yamamoto@xyz-inc.co.jp</div>
+        <div style="padding:4px 10px;border-radius:6px;background:var(--surface2);font-size:12px;font-weight:700">suzuki.t@engineer.dev</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="showToast('&#9993; 業務報告書をyamamoto@xyz-inc.co.jpに送信しました')">&#9993; メール送信</button>
+        <button class="btn btn-ghost" onclick="showToast('&#128203; PDF出力しました')">&#128203; PDF出力</button>
+        <button class="btn btn-ghost" id="edit-xyz-btn" onclick="toggleReportEdit('xyz')">&#9998; 編集する</button>
+        <button class="btn btn-ghost" style="border-color:var(--primary);color:var(--primary-light)" onclick="showToast('&#129302; 鈴木さんへAIヒアリングを送信しました：「工数超過の詳細内訳を教えてください」')">&#129302; AIに聞く</button>
+      </div>
+    </div>
+
+    <!-- DEF -->
+    <div class="eval-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="pc-logo" style="background:linear-gradient(135deg,#eab308,#f59e0b);width:36px;height:36px;font-size:12px">DE</div>
+          <div><div style="font-size:14px;font-weight:800">合同会社DEF — 2026年3月</div><div style="font-size:11px;color:var(--text3)">マーケティング戦略支援 / 佐藤 健一</div></div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center">
+          <div style="padding:3px 8px;border-radius:6px;background:var(--yellow-dim);font-size:10px;font-weight:700;color:var(--yellow)">稼働: 未提出</div>
+          <div class="ai-typing"><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span> 生成中</div>
+        </div>
+      </div>
+      <div style="background:var(--bg);border:1px dashed var(--border);border-radius:var(--r-md);padding:24px;text-align:center;font-size:12px;color:var(--text3);margin-bottom:14px">
+        &#9888; フリーランス佐藤さんの稼働時間Excelが未提出のため、業務報告書の生成を保留中<br><br>
+        <button class="btn btn-ghost" style="font-size:11px" onclick="showToast('&#9993; 佐藤さんへ稼働時間入力リマインドを送信しました')">&#9993; リマインドメールを送信</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== INVOICE: 請求管理 ====== -->
+<div class="screen" id="screen-invoice">
+  <button class="detail-back" onclick="showScreen('dashboard')">&#8592; ダッシュボードに戻る</button>
+  <div class="page-header">
+    <div><div class="page-title">請求管理</div><div class="page-subtitle">月次請求書をAIが自動集計し、ワンクリックで顧客にメール送信できます</div></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select class="form-input" style="width:160px;padding:8px 12px">
+        <option selected>2026年3月</option>
+        <option>2026年2月</option>
+        <option>2026年1月</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Invoice summary -->
+  <div class="summary-row" style="grid-template-columns:repeat(3,1fr)">
+    <div class="summary-card"><div class="summary-label">今月請求合計</div><div class="summary-value" style="color:var(--primary-light)">&#165;2,480,000</div><div class="summary-sub">3案件分</div></div>
+    <div class="summary-card"><div class="summary-label">送信済み</div><div class="summary-value" style="color:var(--green)">1</div><div class="summary-sub">株式会社ABC</div></div>
+    <div class="summary-card"><div class="summary-label">未送信</div><div class="summary-value" style="color:var(--yellow)">2</div><div class="summary-sub">XYZ社・DEF社</div></div>
+  </div>
+
+  <!-- Invoice cards -->
+  <div class="project-grid" style="grid-template-columns:1fr">
+    <div class="eval-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="pc-logo" style="background:linear-gradient(135deg,#0d9b9b,#4ecdc4);width:36px;height:36px;font-size:12px">AB</div>
+          <div><div style="font-size:14px;font-weight:800">株式会社ABC</div><div style="font-size:11px;color:var(--text3)">田中 美咲（デザイナー）</div></div>
+        </div>
+        <div class="pc-alert alert-low" style="padding:6px 12px;font-size:12px">&#10003; 送信済み</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px">
+        <div class="detail-stat"><div class="detail-stat-label">稼働日数</div><div class="detail-stat-value">18日</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">単価</div><div class="detail-stat-value">&#165;50,000/日</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">請求額</div><div class="detail-stat-value" style="color:var(--primary-light)">&#165;900,000</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">前月比</div><div class="detail-stat-value">+&#165;50,000</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;font-size:11px;color:var(--text3)">送信先: yamada@abc-corp.co.jp / 送信日: 2026/03/15</div>
+    </div>
+
+    <div class="eval-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="pc-logo" style="background:linear-gradient(135deg,#ef4444,#f97316);width:36px;height:36px;font-size:12px">XY</div>
+          <div><div style="font-size:14px;font-weight:800">株式会社XYZ</div><div style="font-size:11px;color:var(--text3)">鈴木 太郎（エンジニア）</div></div>
+        </div>
+        <div class="pc-alert alert-medium" style="padding:6px 12px;font-size:12px">&#9888; 未送信</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px">
+        <div class="detail-stat"><div class="detail-stat-label">稼働時間</div><div class="detail-stat-value">160h</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">単価</div><div class="detail-stat-value">&#165;6,000/h</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">請求額</div><div class="detail-stat-value" style="color:var(--primary-light)">&#165;960,000</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">前月比</div><div class="detail-stat-value" style="color:var(--red)">+&#165;120,000</div></div>
+      </div>
+      <div style="padding:10px 14px;border-radius:var(--r-sm);background:var(--red-dim);font-size:11px;color:var(--red);font-weight:700;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between">
+        <span>&#9888; AI注記: 仕様変更による工数超過分&#165;120,000が含まれています（前月比+14.3%）。追加請求の承認を確認してください。</span>
+        <button class="btn" style="background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:4px 10px;font-size:10px" onclick="showToast('&#9993; XYZ社山本部長へ追加請求確認メールを送信しました')">&#9993; 確認を送信</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--text3)">送信先:</div>
+        <div style="padding:4px 10px;border-radius:6px;background:var(--surface2);font-size:12px;font-weight:700">yamamoto@xyz-inc.co.jp</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="showToast('&#9993; 請求書をyamamoto@xyz-inc.co.jpに送信しました')">&#9993; 請求書を送信</button>
+        <button class="btn btn-ghost" onclick="showToast('&#128203; PDF出力しました')">&#128203; PDF</button>
+        <button class="btn btn-ghost" onclick="showToast('&#128203; Excel出力しました')">&#128203; Excel</button>
+        <button class="btn btn-ghost" onclick="openInvoiceEdit('XYZ','160','6000','960000')">&#9998; 編集</button>
+      </div>
+    </div>
+
+    <div class="eval-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="pc-logo" style="background:linear-gradient(135deg,#eab308,#f59e0b);width:36px;height:36px;font-size:12px">DE</div>
+          <div><div style="font-size:14px;font-weight:800">合同会社DEF</div><div style="font-size:11px;color:var(--text3)">佐藤 健一（マーケター）</div></div>
+        </div>
+        <div class="pc-alert alert-medium" style="padding:6px 12px;font-size:12px">&#9888; 未送信</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:14px">
+        <div class="detail-stat"><div class="detail-stat-label">稼働日数</div><div class="detail-stat-value">15.5日</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">単価</div><div class="detail-stat-value">&#165;40,000/日</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">請求額</div><div class="detail-stat-value" style="color:var(--primary-light)">&#165;620,000</div></div>
+        <div class="detail-stat"><div class="detail-stat-label">前月比</div><div class="detail-stat-value">-&#165;80,000</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--text3)">送信先:</div>
+        <div style="padding:4px 10px;border-radius:6px;background:var(--surface2);font-size:12px;font-weight:700">sato@def-llc.co.jp</div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="showToast('&#9993; 請求書をsato@def-llc.co.jpに送信しました')">&#9993; 請求書を送信</button>
+        <button class="btn btn-ghost" onclick="showToast('&#128203; PDF出力しました')">&#128203; PDF</button>
+        <button class="btn btn-ghost" onclick="showToast('&#128203; Excel出力しました')">&#128203; Excel</button>
+        <button class="btn btn-ghost" onclick="openInvoiceEdit('DEF','15.5','40000','620000')">&#9998; 編集</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Invoice Edit Modal -->
+<div class="modal-overlay" id="invoiceEditModal">
+  <div class="modal">
+    <div class="modal-title">&#9998; 請求内容の編集</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:16px">AI自動集計の内容を手動で修正できます。修正箇所はハイライトされます。</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">稼働時間/日数</label><input class="form-input" id="inv-hours"></div>
+      <div class="form-group"><label class="form-label">単価（円）</label><input class="form-input" id="inv-rate"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">請求額（円）</label><input class="form-input" id="inv-amount"></div>
+      <div class="form-group"><label class="form-label">調整額（円）</label><input class="form-input" placeholder="0" value="0"></div>
+    </div>
+    <div class="form-group"><label class="form-label">備考・修正理由</label><textarea class="form-input" rows="3" placeholder="修正理由を入力（例: 仕様変更分の追加請求承認済み）"></textarea></div>
+    <div class="form-group"><label class="form-label">送信先メールアドレス</label><input class="form-input" id="inv-email" placeholder="example@company.co.jp"></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="closeModal();showToast('&#10003; 請求内容を更新しました')">保存する</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SUGGEST: AI提案 ====== -->
+<div class="screen" id="screen-suggest">
+  <button class="detail-back" onclick="showScreen('dashboard')">&#8592; ダッシュボードに戻る</button>
+  <div class="page-header"><div><div class="page-title">AI提案</div><div class="page-subtitle">プロジェクトの進捗・評価データから、業務のAI化や人材追加をAIが提案します</div></div></div>
+
+  <!-- AI化提案 -->
+  <div class="section-title">AI化・自動化の提案</div>
+  <div class="project-grid" style="grid-template-columns:1fr;margin-bottom:28px">
+    <div class="eval-card" style="border-left:3px solid var(--primary)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <div style="padding:4px 10px;border-radius:6px;background:var(--primary-dim);font-size:10px;font-weight:800;color:var(--primary-light)">AI化提案</div>
+        <div style="font-size:11px;color:var(--text3)">株式会社XYZ — 基幹システムAPI開発</div>
+      </div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px">APIテスト自動化の導入提案</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:14px">
+        議事録の分析から、テスト工程に毎回2〜3日を要していることが判明。<br>
+        現在手動で行っているAPIエンドポイントのテストは、<b>Postman/Newman + CI/CD連携</b>で自動化可能です。<br><br>
+        <b>期待効果:</b> テスト工数を月あたり約40%削減（推定5日→3日）<br>
+        <b>導入コスト:</b> 初期構築2〜3日（鈴木さんが対応可能）<br>
+        <b>ROI:</b> 2ヶ月目から工数削減効果が発現
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="showToast('&#128203; 提案書をPDF出力しました')">&#128203; 提案書をエクスポート</button>
+        <button class="btn btn-ghost" onclick="showToast('&#9993; 顧客へ提案メールを送信しました')">&#9993; 顧客へ提案送信</button>
+      </div>
+    </div>
+
+    <div class="eval-card" style="border-left:3px solid var(--primary)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <div style="padding:4px 10px;border-radius:6px;background:var(--primary-dim);font-size:10px;font-weight:800;color:var(--primary-light)">AI化提案</div>
+        <div style="font-size:11px;color:var(--text3)">合同会社DEF — マーケティング戦略支援</div>
+      </div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px">SNSレポート自動生成ツールの導入</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:14px">
+        業務報告から、佐藤さん（マーケター）が毎月のSNS運用レポート作成に約3日を費やしていることを検出。<br>
+        <b>Metaビジネスマネージャー + Google Analytics API + AIレポーター</b>を組み合わせることで、レポートのドラフト生成を自動化できます。<br><br>
+        <b>期待効果:</b> レポート作成を3日→半日に短縮<br>
+        <b>導入コスト:</b> ツール月額 約&#165;15,000<br>
+        <b>ROI:</b> 初月から黒字（人件費換算で月&#165;100,000以上の削減）
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="showToast('&#128203; 提案書をPDF出力しました')">&#128203; 提案書をエクスポート</button>
+        <button class="btn btn-ghost" onclick="showToast('&#9993; 顧客へ提案メールを送信しました')">&#9993; 顧客へ提案送信</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 人材追加提案 -->
+  <div class="section-title">フリーランス人材 追加提案</div>
+  <div class="project-grid" style="grid-template-columns:1fr">
+    <div class="eval-card" style="border-left:3px solid var(--accent)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px">
+        <div style="padding:4px 10px;border-radius:6px;background:var(--accent-dim);font-size:10px;font-weight:800;color:var(--accent)">人材追加提案</div>
+        <div style="font-size:11px;color:var(--text3)">株式会社XYZ — 基幹システムAPI開発</div>
+        <div class="pc-alert alert-high" style="margin-left:auto">&#9888; 推奨度: 高</div>
+      </div>
+      <div style="font-size:15px;font-weight:800;margin-bottom:8px">QAエンジニアの追加を推奨</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.8;margin-bottom:14px">
+        プロジェクト評価スコア42（赤）の主因分析から、<b>鈴木さん（エンジニア）が開発とテストを兼務</b>していることがボトルネックと推定。<br><br>
+        仕様変更の頻発により開発工数が増加する中、テスト工数が圧迫され納品遅延が発生しています。<br><br>
+        <b>推奨人材要件:</b><br>
+        - QAエンジニア（API自動テスト経験）<br>
+        - 稼働: 週3〜4日<br>
+        - 単価目安: &#165;5,000〜6,000/時間<br>
+        - 期間: 2〜3ヶ月<br><br>
+        <b>Kamon収益インパクト:</b> 月額追加売上 約&#165;400,000〜480,000
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-primary" onclick="showToast('&#128203; 提案書をPDF出力しました。Four Salesチームへ共有します')">&#128203; 提案書出力 → 営業へ連携</button>
+        <button class="btn btn-ghost" onclick="showToast('&#9993; 顧客へ人材追加の提案メールを送信しました')">&#9993; 顧客へ提案送信</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== AI FEEDBACK: AIに言わせる ====== -->
+<div class="screen" id="screen-aifeedback">
+  <button class="detail-back" onclick="showScreen('dashboard')">&#8592; ダッシュボードに戻る</button>
+  <div class="page-header"><div><div class="page-title">AIに言わせる</div><div class="page-subtitle">企業・FL間の「言いにくいこと」をAIが代弁し、関係悪化を防ぎます</div></div></div>
+
+  <!-- Step 1: Select -->
+  <div class="eval-card" id="aif-step1">
+    <div style="font-size:13px;font-weight:800;margin-bottom:14px">Step 1 — 対象案件とフィードバック方向</div>
+    <div class="form-group">
+      <label class="form-label">対象案件</label>
+      <select class="form-input" id="aif-project">
+        <option value="">案件を選択</option>
+        <option>株式会社ABC — UI/UXデザインリニューアル</option>
+        <option selected>株式会社XYZ — 基幹システムAPI開発</option>
+        <option>合同会社DEF — マーケティング戦略支援</option>
+      </select>
+    </div>
+    <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">フィードバック方向</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px">
+      <div id="aif-dir1" class="eval-card" style="margin:0;cursor:pointer;text-align:center;padding:16px;border-color:var(--primary)" onclick="selectDir(1)">
+        <div style="font-size:20px;margin-bottom:6px">&#127970; &#8594; &#128100;</div>
+        <div style="font-size:13px;font-weight:800;color:var(--primary-light)">企業 &#8594; FL</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px">改善依頼・フィードバック</div>
+      </div>
+      <div id="aif-dir2" class="eval-card" style="margin:0;cursor:pointer;text-align:center;padding:16px" onclick="selectDir(2)">
+        <div style="font-size:20px;margin-bottom:6px">&#128100; &#8594; &#127970;</div>
+        <div style="font-size:13px;font-weight:800">FL &#8594; 企業</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px">是正依頼・環境改善</div>
+      </div>
+      <div id="aif-dir3" class="eval-card" style="margin:0;cursor:pointer;text-align:center;padding:16px" onclick="selectDir(3)">
+        <div style="font-size:20px;margin-bottom:6px">&#9878; &#8594; &#128101;</div>
+        <div style="font-size:13px;font-weight:800">Kamon &#8594; 両者</div>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px">中立的な問題提起</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2: Input -->
+  <div class="eval-card" id="aif-step2">
+    <div style="font-size:13px;font-weight:800;margin-bottom:14px">Step 2 — 伝えたい内容</div>
+    <div class="form-group">
+      <label class="form-label">伝えたいこと（箇条書きでOK）</label>
+      <textarea class="form-input" id="aif-input" rows="4" placeholder="・仕様変更が多すぎて工数が超過している&#10;・テスト環境の提供が遅れている&#10;・このままだと納期に間に合わない">・仕様変更が多すぎて工数が超過している
+・テスト環境の提供が遅れている
+・このままだと納期に間に合わない</textarea>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);white-space:nowrap">AI参照データ:</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <span style="padding:3px 8px;border-radius:6px;background:var(--primary-dim);color:var(--primary-light);font-size:10px;font-weight:700">&#10003; 議事録 3件</span>
+        <span style="padding:3px 8px;border-radius:6px;background:var(--primary-dim);color:var(--primary-light);font-size:10px;font-weight:700">&#10003; 業務報告 1件</span>
+        <span style="padding:3px 8px;border-radius:6px;background:var(--primary-dim);color:var(--primary-light);font-size:10px;font-weight:700">&#10003; 進捗データ</span>
+        <span style="padding:3px 8px;border-radius:6px;background:var(--primary-dim);color:var(--primary-light);font-size:10px;font-weight:700">&#10003; 評価スコア</span>
+      </div>
+    </div>
+    <div style="margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:8px">トーン</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;color:var(--text3)">やんわり</span>
+        <input type="range" min="1" max="5" value="3" id="aif-tone" style="flex:1;accent-color:var(--primary)">
+        <span style="font-size:11px;color:var(--text3)">率直</span>
+        <span id="aif-tone-label" style="padding:3px 10px;border-radius:6px;background:var(--surface2);font-size:11px;font-weight:700;color:var(--text);min-width:100px;text-align:center">ビジネスライク</span>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="generateAiFeedback()">&#129302; AI文面を生成</button>
+  </div>
+
+  <!-- Step 3: Preview -->
+  <div class="eval-card" id="aif-step3" style="display:none">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div style="font-size:13px;font-weight:800">Step 3 — AI生成プレビュー</div>
+      <span class="ai-typing" id="aif-typing"><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span><span class="ai-typing-dot"></span> 生成中...</span>
+    </div>
+    <div id="aif-preview" style="background:var(--bg);border:1px solid var(--border);border-radius:var(--r-md);padding:16px;font-size:12px;color:var(--text2);line-height:1.9;margin-bottom:14px"></div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <div style="font-size:11px;font-weight:700;color:var(--text3)">送信チャネル:</div>
+      <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="radio" name="aif-channel" checked style="accent-color:var(--primary)"> メール</label>
+      <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="radio" name="aif-channel" style="accent-color:var(--primary)"> Slack</label>
+      <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="radio" name="aif-channel" style="accent-color:var(--primary)"> チャット</label>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="showToast('&#10003; CS承認待ちキューに追加しました。佐藤拓弥さんへ通知済み')">&#10003; CS承認へ送る</button>
+      <button class="btn btn-ghost" onclick="generateAiFeedback()">&#128260; 再生成</button>
+      <button class="btn btn-ghost" onclick="showToast('&#9998; 編集モードに切り替えました')">&#9998; 文面を編集</button>
+    </div>
+  </div>
+
+  <!-- Recent Feedbacks -->
+  <div class="section-title" style="margin-top:24px">最近のAI代弁</div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="eval-card" style="margin:0">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div style="padding:3px 8px;border-radius:6px;background:var(--green-dim);font-size:10px;font-weight:700;color:var(--green)">送信済み</div>
+        <div style="font-size:12px;font-weight:700">株式会社XYZ &#8594; 鈴木太郎さんへ</div>
+        <div style="font-size:10px;color:var(--text3);margin-left:auto">3/18 14:30</div>
+      </div>
+      <div style="font-size:12px;color:var(--text2)">テスト環境の構築スケジュールについて具体的な提供日程の確認依頼</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px">トーン: ビジネスライク / 承認: 佐藤拓弥</div>
+    </div>
+    <div class="eval-card" style="margin:0">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div style="padding:3px 8px;border-radius:6px;background:var(--yellow-dim);font-size:10px;font-weight:700;color:var(--yellow)">承認待ち</div>
+        <div style="font-size:12px;font-weight:700">Kamon &#8594; 合同会社DEF 全員へ</div>
+        <div style="font-size:10px;color:var(--text3);margin-left:auto">3/19 10:15</div>
+      </div>
+      <div style="font-size:12px;color:var(--text2)">コミュニケーション頻度の改善と定例会への出席率向上のお願い</div>
+      <div style="font-size:10px;color:var(--text3);margin-top:4px">トーン: やんわり / 自動生成（炎上スコア68で自動起動）</div>
+    </div>
+  </div>
+</div>
+
+<!-- TALENT・LEAD画面は将来の独立システムとして分離 -->
+
+</main>
+</div>
+
+<!-- REMOVED: screen-talent, screen-lead (Phase 2で独立システムとして構築) -->
+
+<!-- DUMMY for JS compatibility -->
+<div style="display:none" id="screen-talent">
+  <button class="detail-back" onclick="showScreen('dashboard')">&#8592; ダッシュボードに戻る</button>
+  <div class="page-header">
+    <div><div class="page-title">プロ人材管理</div><div class="page-subtitle">フリーランス人材の鮮度を管理し、最適なマッチングを実現</div></div>
+    <button class="btn btn-primary" onclick="showToast('&#10010; 新規FL登録フォームを開きます')">&#10010; 新規FL登録</button>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-row" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
+    <div class="summary-card"><div class="summary-label">登録人材</div><div class="summary-value" style="color:var(--text)">45</div><div class="summary-sub">名</div></div>
+    <div class="summary-card"><div class="summary-label">稼働可能</div><div class="summary-value" style="color:var(--green)">28</div><div class="summary-sub">名</div></div>
+    <div class="summary-card"><div class="summary-label">要確認</div><div class="summary-value" style="color:var(--yellow)">8</div><div class="summary-sub">31-60日未更新</div></div>
+    <div class="summary-card"><div class="summary-label">情報古い</div><div class="summary-value" style="color:var(--red)">9</div><div class="summary-sub">61日超未更新</div></div>
+  </div>
+
+  <!-- Filters -->
+  <div style="display:flex;gap:10px;margin-bottom:20px;align-items:center">
+    <input class="form-input" style="max-width:280px;padding:8px 14px" placeholder="&#128269; スキル・名前で検索...">
+    <select class="form-input" style="width:140px;padding:8px 12px"><option>全て</option><option>稼働可能</option><option>案件中</option><option>休止中</option></select>
+    <select class="form-input" style="width:120px;padding:8px 12px"><option>鮮度: 全て</option><option>フレッシュ</option><option>要確認</option><option>古い</option></select>
+    <select class="form-input" style="width:130px;padding:8px 12px"><option>AI度: 全て</option><option>AX-Expert</option><option>AX-High</option><option>AX-Mid</option><option>AX-Low</option></select>
+  </div>
+
+  <!-- FL List -->
+  <div style="display:flex;flex-direction:column;gap:10px">
+    <!-- FL 1: Fresh -->
+    <div class="eval-card" style="margin:0">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0"></div>
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--primary-light));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0">TM</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span style="font-size:14px;font-weight:800">田中 美咲</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:rgba(13,155,155,.12);color:var(--primary-light)">デザイナー</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:var(--yellow-dim);color:var(--yellow)">AX-Mid</span>
+          </div>
+          <div style="font-size:11px;color:var(--text3)">UI/UX, Figma, Adobe XD / &#165;50,000/日</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+            <span style="font-size:10px;color:var(--green);font-weight:700">&#10003; 3日前に更新</span>
+            <span style="font-size:10px;color:var(--text3)">稼働: 案件中（ABC社）/ 4月〜追加可能</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost" style="padding:6px 10px;font-size:11px" onclick="showToast('&#128100; 田中美咲さんの詳細を表示します')">詳細</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FL 2: Stale -->
+    <div class="eval-card" style="margin:0">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--yellow);flex-shrink:0"></div>
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#6366f1,#818cf8);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0">ST</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span style="font-size:14px;font-weight:800">鈴木 太郎</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:rgba(99,102,241,.12);color:#818cf8">エンジニア</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:var(--green-dim);color:var(--green)">AX-High</span>
+          </div>
+          <div style="font-size:11px;color:var(--text3)">Node.js, Python, AWS / &#165;6,000/h</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+            <span style="font-size:10px;color:var(--yellow);font-weight:700">&#9888; 45日前に更新</span>
+            <span style="font-size:10px;color:var(--text3)">稼働: 案件中（XYZ社）/ 終了後の予定不明</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" style="background:var(--yellow-dim);color:var(--yellow);border:1px solid rgba(234,179,8,.3);padding:6px 10px;font-size:11px" onclick="showToast('&#9993; 鈴木太郎さんへ稼働確認メールを送信しました')">&#9993; 稼働確認</button>
+          <button class="btn btn-ghost" style="padding:6px 10px;font-size:11px" onclick="showToast('&#128100; 鈴木太郎さんの詳細を表示します')">詳細</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FL 3: Expired -->
+    <div class="eval-card" style="margin:0">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0"></div>
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#ec4899,#f472b6);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0">YH</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span style="font-size:14px;font-weight:800">山田 花子</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:rgba(236,72,153,.12);color:#f472b6">PM</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:var(--surface2);color:var(--text3)">AI未経験</span>
+          </div>
+          <div style="font-size:11px;color:var(--text3)">PjM, Scrum, JIRA / &#165;70,000/日</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+            <span style="font-size:10px;color:var(--red);font-weight:700">&#9888; 92日前に更新</span>
+            <span style="font-size:10px;color:var(--text3)">稼働: 不明</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" style="background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:6px 10px;font-size:11px" onclick="showToast('&#9993; 山田花子さんへ自動リマインドを送信しました')">&#9993; 稼働確認</button>
+          <button class="btn btn-ghost" style="padding:6px 10px;font-size:11px" onclick="showToast('&#128100; 山田花子さんの詳細を表示します')">詳細</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FL 4: Fresh -->
+    <div class="eval-card" style="margin:0">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0"></div>
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#fbbf24);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0">SK</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span style="font-size:14px;font-weight:800">佐藤 健一</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:rgba(245,158,11,.12);color:#fbbf24">マーケター</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:var(--primary-dim);color:var(--primary-light)">AX-Expert</span>
+          </div>
+          <div style="font-size:11px;color:var(--text3)">SNS運用, 広告運用, GA4, Claude活用 / &#165;40,000/日</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+            <span style="font-size:10px;color:var(--green);font-weight:700">&#10003; 10日前に更新</span>
+            <span style="font-size:10px;color:var(--text3)">稼働: 案件中（DEF社）</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost" style="padding:6px 10px;font-size:11px" onclick="showToast('&#128100; 佐藤健一さんの詳細を表示します')">詳細</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FL 5: Expired -->
+    <div class="eval-card" style="margin:0">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0"></div>
+        <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#14b8a6,#5eead4);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0">IY</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+            <span style="font-size:14px;font-weight:800">伊藤 優子</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:rgba(20,184,166,.12);color:#5eead4">データ分析</span>
+            <span style="padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:var(--yellow-dim);color:var(--yellow)">AX-Mid</span>
+          </div>
+          <div style="font-size:11px;color:var(--text3)">Python, SQL, Tableau, BigQuery / &#165;55,000/日</div>
+          <div style="display:flex;align-items:center;gap:12px;margin-top:4px">
+            <span style="font-size:10px;color:var(--red);font-weight:700">&#9888; 78日前に更新</span>
+            <span style="font-size:10px;color:var(--text3)">稼働: 不明</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" style="background:var(--red-dim);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:6px 10px;font-size:11px" onclick="showToast('&#9993; 伊藤優子さんへ自動リマインドを送信しました')">&#9993; 稼働確認</button>
+          <button class="btn btn-ghost" style="padding:6px 10px;font-size:11px" onclick="showToast('&#128100; 伊藤優子さんの詳細を表示します')">詳細</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ====== LEAD: リード管理 ====== -->
+<div class="screen" id="screen-lead">
+  <button class="detail-back" onclick="showScreen('dashboard')">&#8592; ダッシュボードに戻る</button>
+  <div class="page-header">
+    <div><div class="page-title">リード管理</div><div class="page-subtitle">ウェビナー・カンファレンスからのリードを管理し、テストマーケの縦軸を可視化</div></div>
+    <button class="btn btn-primary" onclick="showToast('&#128203; CSVインポートフォームを開きます')">&#128203; CSVインポート</button>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-row" style="grid-template-columns:repeat(4,1fr)">
+    <div class="summary-card"><div class="summary-label">総リード</div><div class="summary-value" style="color:var(--text)">156</div><div class="summary-sub">件</div></div>
+    <div class="summary-card"><div class="summary-label">ホット</div><div class="summary-value" style="color:var(--red)">23</div><div class="summary-sub">スコア70以上</div></div>
+    <div class="summary-card"><div class="summary-label">ウォーム</div><div class="summary-value" style="color:var(--yellow)">44</div><div class="summary-sub">スコア40-69</div></div>
+    <div class="summary-card"><div class="summary-label">コールド</div><div class="summary-value" style="color:var(--text3)">89</div><div class="summary-sub">スコア39以下</div></div>
+  </div>
+
+  <!-- Pain Distribution -->
+  <div class="eval-card">
+    <div style="font-size:13px;font-weight:800;margin-bottom:14px">痛みの種類（縦軸）分布</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:140px;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0">PM不在・管理崩壊</div>
+        <div style="flex:1;height:24px;background:var(--surface2);border-radius:4px;overflow:hidden"><div style="width:42%;height:100%;background:var(--primary);border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:10px;font-weight:800;color:#fff">42%</div></div>
+        <div style="width:40px;text-align:right;font-size:12px;font-weight:800;color:var(--primary-light)">66件</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:140px;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0">炎上・品質問題</div>
+        <div style="flex:1;height:24px;background:var(--surface2);border-radius:4px;overflow:hidden"><div style="width:26%;height:100%;background:var(--red);border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:10px;font-weight:800;color:#fff">26%</div></div>
+        <div style="width:40px;text-align:right;font-size:12px;font-weight:800;color:var(--red)">41件</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:140px;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0">コスト超過</div>
+        <div style="flex:1;height:24px;background:var(--surface2);border-radius:4px;overflow:hidden"><div style="width:18%;height:100%;background:var(--yellow);border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:10px;font-weight:800;color:#fff">18%</div></div>
+        <div style="width:40px;text-align:right;font-size:12px;font-weight:800;color:var(--yellow)">28件</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:140px;font-size:12px;font-weight:700;color:var(--text2);flex-shrink:0">人材ミスマッチ</div>
+        <div style="flex:1;height:24px;background:var(--surface2);border-radius:4px;overflow:hidden"><div style="width:14%;height:100%;background:var(--accent);border-radius:4px;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:10px;font-weight:800;color:#fff">14%</div></div>
+        <div style="width:40px;text-align:right;font-size:12px;font-weight:800;color:var(--accent)">21件</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 Questions Summary -->
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:24px">
+    <div class="eval-card" style="margin:0">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px">Q1. 最も痛い業務は？</div>
+      <div style="font-size:12px;color:var(--text2);line-height:2">
+        1. プロジェクト管理 <span style="font-weight:800;color:var(--primary-light)">38%</span><br>
+        2. 品質管理 <span style="font-weight:800">24%</span><br>
+        3. コスト管理 <span style="font-weight:800">20%</span><br>
+        4. 採用・マッチング <span style="font-weight:800">18%</span>
+      </div>
+    </div>
+    <div class="eval-card" style="margin:0">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px">Q2. AI活用度は？</div>
+      <div style="font-size:12px;color:var(--text2);line-height:2">
+        未導入 <span style="font-weight:800">32%</span><br>
+        <span style="color:var(--accent);font-weight:800">検討中 <span style="font-weight:800">45%</span></span> &#8592; 最もホット<br>
+        導入済み <span style="font-weight:800">23%</span>
+      </div>
+    </div>
+    <div class="eval-card" style="margin:0">
+      <div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:10px">Q3. FL活用経験は？</div>
+      <div style="font-size:12px;color:var(--text2);line-height:2">
+        現在活用中 <span style="font-weight:800;color:var(--primary-light)">52%</span><br>
+        過去にあり <span style="font-weight:800">28%</span><br>
+        未経験 <span style="font-weight:800">20%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lead List -->
+  <div class="section-title">ホットリード（スコア70以上）</div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="eval-card" style="margin:0;border-left:3px solid var(--red)">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="text-align:center;min-width:40px"><div style="font-size:22px;font-weight:900;color:var(--red)">92</div><div style="font-size:9px;color:var(--text3);font-weight:700">SCORE</div></div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:800">山本 太郎</div>
+          <div style="font-size:11px;color:var(--text3)">株式会社テックフォース / CTO / 社員80名</div>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <span style="padding:2px 6px;border-radius:4px;background:var(--red-dim);color:var(--red);font-size:9px;font-weight:700">PM不在</span>
+          <span style="padding:2px 6px;border-radius:4px;background:var(--accent-dim);color:var(--accent);font-size:9px;font-weight:700">AI検討中</span>
+          <span style="padding:2px 6px;border-radius:4px;background:var(--primary-dim);color:var(--primary-light);font-size:9px;font-weight:700">FL活用中</span>
+        </div>
+        <div style="font-size:10px;color:var(--text3)">CTOウェビナー参加</div>
+        <button class="btn btn-ghost" style="padding:4px 10px;font-size:10px" onclick="showToast('&#9993; Four Salesへリード情報を共有しました')">&#9993; Fourへ連携</button>
+      </div>
+    </div>
+    <div class="eval-card" style="margin:0;border-left:3px solid var(--red)">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="text-align:center;min-width:40px"><div style="font-size:22px;font-weight:900;color:var(--red)">85</div><div style="font-size:9px;color:var(--text3);font-weight:700">SCORE</div></div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:800">鈴木 恵子</div>
+          <div style="font-size:11px;color:var(--text3)">合同会社グロースパートナー / 代表取締役 / 社員55名</div>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <span style="padding:2px 6px;border-radius:4px;background:var(--red-dim);color:var(--red);font-size:9px;font-weight:700">炎上経験</span>
+          <span style="padding:2px 6px;border-radius:4px;background:var(--accent-dim);color:var(--accent);font-size:9px;font-weight:700">AI検討中</span>
+          <span style="padding:2px 6px;border-radius:4px;background:var(--primary-dim);color:var(--primary-light);font-size:9px;font-weight:700">FL活用中</span>
+        </div>
+        <div style="font-size:10px;color:var(--text3)">カンファレンス名刺</div>
+        <button class="btn btn-ghost" style="padding:4px 10px;font-size:10px" onclick="showToast('&#9993; Four Salesへリード情報を共有しました')">&#9993; Fourへ連携</button>
+      </div>
+    </div>
+    <div class="eval-card" style="margin:0;border-left:3px solid var(--accent)">
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="text-align:center;min-width:40px"><div style="font-size:22px;font-weight:900;color:var(--accent)">78</div><div style="font-size:9px;color:var(--text3);font-weight:700">SCORE</div></div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:800">佐々木 健太</div>
+          <div style="font-size:11px;color:var(--text3)">株式会社ネクストステージ / VP of Engineering / 社員120名</div>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          <span style="padding:2px 6px;border-radius:4px;background:var(--yellow-dim);color:var(--yellow);font-size:9px;font-weight:700">コスト超過</span>
+          <span style="padding:2px 6px;border-radius:4px;background:var(--accent-dim);color:var(--accent);font-size:9px;font-weight:700">AI検討中</span>
+          <span style="padding:2px 6px;border-radius:4px;background:var(--green-dim);color:var(--green);font-size:9px;font-weight:700">FL過去あり</span>
+        </div>
+        <div style="font-size:10px;color:var(--text3)">CTOウェビナー参加</div>
+        <button class="btn btn-ghost" style="padding:4px 10px;font-size:10px" onclick="showToast('&#9993; Four Salesへリード情報を共有しました')">&#9993; Fourへ連携</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New Project Modal -->
+<div class="modal-overlay" id="newProjectModal">
+  <div class="modal">
+    <div class="modal-title">新規案件登録</div>
+    <div class="form-group"><label class="form-label">案件名</label><input class="form-input" placeholder="例: Webサイトリニューアル"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">企業名</label><input class="form-input" placeholder="例: 株式会社ABC"></div>
+      <div class="form-group"><label class="form-label">フリーランス名</label><input class="form-input" placeholder="例: 田中 太郎"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">契約開始日</label><input type="date" class="form-input"></div>
+      <div class="form-group"><label class="form-label">契約終了日</label><input type="date" class="form-input"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">単価（月額/時間）</label><input class="form-input" placeholder="例: 800,000円/月"></div>
+      <div class="form-group"><label class="form-label">担当CS</label><select class="form-input"><option>佐藤 拓弥</option><option>山田 役員</option></select></div>
+    </div>
+    <div class="form-group"><label class="form-label">案件概要</label><textarea class="form-input" placeholder="プロジェクトの概要を入力..." rows="3"></textarea></div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">キャンセル</button>
+      <button class="btn btn-primary" onclick="closeModal();showToast('案件を登録しました')">登録する</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const projects=[
+{name:'株式会社ABC',project:'UI/UXデザインリニューアル',freelancer:'田中 美咲（デザイナー）',period:'2026/01 〜 2026/06',health:85,progress:60,color:'green',logo:'linear-gradient(135deg,#0d9b9b,#4ecdc4)',logoText:'AB',
+eval:{project:{score:4.2,items:[{label:'進捗の遅延',score:4.5},{label:'成果物の品質',score:4.0},{label:'コミュニケーション',score:4.2}]},freelancer:{score:4.4,items:[{label:'レスポンス速度',score:4.5},{label:'業務報告の充実度',score:4.2},{label:'課題への対応力',score:4.5},{label:'スキルマッチ度',score:4.3}]},client:{score:4.0,items:[{label:'要件の明確さ',score:4.2},{label:'フィードバック頻度',score:3.8},{label:'スコープ変更頻度',score:4.0}]}},
+issues:[{text:'デザインガイドラインの最終承認が未完了',status:'progress'},{text:'モバイル版のブレイクポイント調整',status:'open'}],
+nextActions:['デザインガイドラインの承認MTGを来週設定','モバイル版ワイヤーフレームの確認依頼'],
+notes:[{date:'2026/03/15',summary:'デザインカンプ第2版のレビュー完了。細部の修正指示あり。全体方向性は合意。',decisions:2,actions:3,concerns:0},{date:'2026/03/08',summary:'デザインカンプ第1版を提出。ABC社の反応は概ねポジティブ。配色について追加検討。',decisions:1,actions:2,concerns:1}]},
+
+{name:'株式会社XYZ',project:'基幹システムAPI開発',freelancer:'鈴木 太郎（エンジニア）',period:'2025/11 〜 2026/05',health:42,progress:30,color:'red',logo:'linear-gradient(135deg,#ef4444,#f97316)',logoText:'XY',
+eval:{project:{score:2.3,items:[{label:'進捗の遅延',score:1.8},{label:'成果物の品質',score:2.8},{label:'コミュニケーション',score:2.2}]},freelancer:{score:3.2,items:[{label:'レスポンス速度',score:3.5},{label:'業務報告の充実度',score:2.8},{label:'課題への対応力',score:3.2},{label:'スキルマッチ度',score:3.4}]},client:{score:2.1,items:[{label:'要件の明確さ',score:1.5},{label:'フィードバック頻度',score:2.5},{label:'スコープ変更頻度',score:1.2}]}},
+issues:[{text:'仕様変更が頻繁に発生（当初比40%増）',status:'open'},{text:'テスト環境の構築がXYZ社側で滞っている',status:'open'},{text:'ユーザー認証モジュールの実装が1週間遅延',status:'progress'},{text:'API設計書のレビュー修正',status:'done'}],
+nextActions:['スコープの再定義MTGを緊急設定（Kamon主導）','三者面談を実施し期待値をすり合わせ','テスト環境の提供期限を3/25に確定（山本部長）'],
+notes:[{date:'2026/03/18',summary:'API設計書レビュー完了。OAuth対応の追加要件により認証モジュール1週間遅延。スコープ再定義を来週実施。',decisions:2,actions:2,concerns:3},{date:'2026/03/11',summary:'要件変更が2件追加。鈴木さんの工数超過が懸念。テスト環境未提供。',decisions:1,actions:3,concerns:2},{date:'2026/03/04',summary:'基本設計のレビュー。XYZ社から追加機能の要望あり。スケジュールへの影響を検討。',decisions:1,actions:2,concerns:2}]},
+
+{name:'合同会社DEF',project:'マーケティング戦略支援',freelancer:'佐藤 健一（マーケター）',period:'2026/02 〜 2026/08',health:68,progress:45,color:'yellow',logo:'linear-gradient(135deg,#eab308,#f59e0b)',logoText:'DE',
+eval:{project:{score:3.4,items:[{label:'進捗の遅延',score:3.5},{label:'成果物の品質',score:3.8},{label:'コミュニケーション',score:2.8}]},freelancer:{score:3.8,items:[{label:'レスポンス速度',score:3.5},{label:'業務報告の充実度',score:4.0},{label:'課題への対応力',score:3.8},{label:'スキルマッチ度',score:4.0}]},client:{score:2.8,items:[{label:'要件の明確さ',score:3.2},{label:'フィードバック頻度',score:2.2},{label:'スコープ変更頻度',score:3.5}]}},
+issues:[{text:'コミュニケーション頻度が先月比50%減少',status:'open'},{text:'KPI設定の合意が取れていない',status:'progress'}],
+nextActions:['次回定例で期待値のすり合わせを実施','KPIダッシュボードのドラフトを共有','DEF社担当者との1on1をKamonが設定'],
+notes:[{date:'2026/03/12',summary:'SNS運用レポート提出。DEF社からのフィードバックが少ない。次回定例で方向性の再確認を予定。',decisions:1,actions:2,concerns:1},{date:'2026/03/05',summary:'マーケティング戦略案の第1版を提出。概ね合意だがKPI設定について追加議論が必要。',decisions:2,actions:1,concerns:1}]}
+];
+
+let currentProject=0;let currentDetailTab='eval';
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>{s.classList.remove('active');s.style.animation='none'});
+  const target=document.getElementById('screen-'+id);
+  void target.offsetWidth;
+  target.style.animation='';
+  target.classList.add('active');
+  const navMap={dashboard:[0,1,2],upload:[5],report:[6],invoice:[7],suggest:[8],aifeedback:[10],talent:[11],lead:[12]};
+  document.querySelectorAll('.nav-item').forEach((n,i)=>n.classList.toggle('active',(navMap[id]||[]).includes(i)));
+  document.querySelector('.main').scrollTop=0;
+}
+
+function showDetail(idx){
+  currentProject=idx;const p=projects[idx];
+  document.getElementById('detailHeader').innerHTML=`<div class="detail-logo" style="background:${p.logo}">${p.logoText}</div><div class="detail-info"><h2>${p.name}</h2><p>${p.project} / ${p.freelancer}</p><p style="margin-top:2px">${p.period}</p></div><div class="detail-score"><div class="detail-score-num score-${p.color}">${p.health}</div><div class="detail-score-label">Health Score</div></div>`;
+  document.getElementById('detailGrid').innerHTML=`<div class="detail-stat"><div class="detail-stat-label">進捗率</div><div class="detail-stat-value">${p.progress}%</div><div class="progress-bar" style="margin-top:8px"><div class="progress-fill" style="width:${p.progress}%;background:var(--${p.color})"></div></div></div><div class="detail-stat"><div class="detail-stat-label">フリーランス評価</div><div class="detail-stat-value">${p.eval.freelancer.score} / 5.0</div></div><div class="detail-stat"><div class="detail-stat-label">企業担当者評価</div><div class="detail-stat-value">${p.eval.client.score} / 5.0</div></div><div class="detail-stat"><div class="detail-stat-label">未解決課題</div><div class="detail-stat-value" style="color:var(--${p.issues.filter(i=>i.status!=='done').length>0?'red':'green'})">${p.issues.filter(i=>i.status!=='done').length}件</div></div>`;
+  showDetailTab('eval');
+  showScreen('detail');
+}
+
+function showDetailTab(tab){
+  currentDetailTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab')[['eval','notes','issues'].indexOf(tab)].classList.add('active');
+  const p=projects[currentProject];let html='';
+  if(tab==='eval'){
+    html+=renderEvalCard('プロジェクト評価',p.eval.project);
+    html+=renderEvalCard('フリーランス評価',p.eval.freelancer);
+    html+=renderEvalCard('企業担当者評価',p.eval.client);
+    if(p.nextActions.length){html+='<div class="section-title" style="margin-top:20px">AIネクストアクション提案</div>';p.nextActions.forEach((a,i)=>{html+=`<div class="issue-item"><div class="issue-dot progress"></div><div><div class="issue-text">${a}</div><div class="issue-status">優先度: ${i===0?'高':'中'}</div></div></div>`})}
+  }else if(tab==='notes'){
+    p.notes.forEach(n=>{html+=`<div class="note-item"><div class="note-header"><div class="note-date">${n.date}</div><div class="note-badge">AI要約</div></div><div class="note-summary">${n.summary}</div><div class="note-tags">${n.decisions?`<span class="note-tag decision">決定事項 ${n.decisions}件</span>`:''}${n.actions?`<span class="note-tag action">宿題 ${n.actions}件</span>`:''}${n.concerns?`<span class="note-tag concern">懸念点 ${n.concerns}件</span>`:''}</div></div>`});
+  }else if(tab==='issues'){
+    p.issues.forEach(i=>{html+=`<div class="issue-item"><div class="issue-dot ${i.status}"></div><div><div class="issue-text">${i.text}</div><div class="issue-status">${{open:'未着手',progress:'対応中',done:'完了'}[i.status]}</div></div></div>`});
+  }
+  document.getElementById('detailTabContent').innerHTML=html;
+}
+
+function renderEvalCard(title,data){
+  const color=data.score>=4?'var(--green)':data.score>=3?'var(--yellow)':'var(--red)';
+  let html=`<div class="eval-card"><div class="eval-card-header"><div class="eval-card-title">${title}</div><div class="eval-score-badge" style="background:${color}20;color:${color}">${data.score.toFixed(1)}</div></div><div class="eval-items">`;
+  data.items.forEach(it=>{const w=it.score/5*100;const c=it.score>=4?'var(--green)':it.score>=3?'var(--yellow)':'var(--red)';html+=`<div class="eval-item"><div class="eval-item-label">${it.label}</div><div class="eval-bar"><div class="eval-bar-fill" style="width:${w}%;background:${c}"></div></div><div class="eval-item-score" style="color:${c}">${it.score.toFixed(1)}</div></div>`});
+  html+='</div></div>';return html;
+}
+
+function showAutoAnalysis(){
+  showScreen('upload');
+  setTimeout(()=>{
+    document.getElementById('aiResult').innerHTML=`
+    <div class="eval-card">
+      <div class="eval-card-header"><div class="eval-card-title">&#129302; 自動分析結果 — XYZ社_定例議事録_20260318.docx</div><div class="note-badge">自動取得</div></div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px">決定事項</div>
+        <div class="issue-item"><div class="issue-dot" style="background:var(--green)"></div><div class="issue-text">来週までにスコープの再定義を実施</div></div>
+        <div class="issue-item"><div class="issue-dot" style="background:var(--green)"></div><div class="issue-text">テスト環境は山本部長が3/25までに提供</div></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px">検出された課題</div>
+        <div class="issue-item"><div class="issue-dot open"></div><div><div class="issue-text">仕様変更の頻発により工数が当初見積りを超過</div><div class="issue-status">重要度: 高 / XYZ社側に起因</div></div></div>
+        <div class="issue-item"><div class="issue-dot open"></div><div><div class="issue-text">テスト環境の構築遅延</div><div class="issue-status">重要度: 中 / XYZ社側に起因</div></div></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px">感情分析</div>
+        <div style="display:flex;gap:8px;align-items:center"><div class="pc-alert alert-high">&#9888; ネガティブ傾向検出</div><div style="font-size:12px;color:var(--text3)">フリーランス側に工数超過のストレスを示唆する表現あり</div></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px">推奨アクション</div>
+        <div class="issue-item"><div class="issue-dot progress"></div><div class="issue-text">Kamon主導でスコープ再定義MTGを緊急設定（優先度: 最高）</div></div>
+        <div class="issue-item"><div class="issue-dot progress"></div><div class="issue-text">鈴木さんの工数超過分について追加請求の検討（優先度: 高）</div></div>
+      </div>
+      <div style="display:flex;gap:10px;padding-top:16px;border-top:1px solid var(--border)">
+        <button class="btn btn-primary" onclick="showToast('&#10003; 分析結果を案件に保存しました')">&#10003; 案件に保存</button>
+        <button class="btn btn-ghost" onclick="showToast('&#128203; レポートをエクスポートしました')">&#128203; レポート出力</button>
+      </div>
+    </div>`;
+    showToast('&#129302; XYZ社の議事録を自動分析しました');
+  },800);
+}
+
+function analyzeNote(){
+  const typing=document.getElementById('aiTyping');typing.style.display='inline-flex';
+  setTimeout(()=>{
+    typing.style.display='none';
+    document.getElementById('aiResult').innerHTML=`
+    <div class="eval-card">
+      <div class="eval-card-header"><div class="eval-card-title">&#129302; AI分析結果</div><div class="note-badge">完了</div></div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px">決定事項</div>
+        <div class="issue-item"><div class="issue-dot" style="background:var(--green)"></div><div class="issue-text">来週までにスコープの再定義を実施</div></div>
+        <div class="issue-item"><div class="issue-dot" style="background:var(--green)"></div><div class="issue-text">テスト環境は山本部長が3/25までに提供</div></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px">検出された課題</div>
+        <div class="issue-item"><div class="issue-dot open"></div><div><div class="issue-text">仕様変更の頻発により工数が当初見積りを超過</div><div class="issue-status">重要度: 高 / XYZ社側に起因</div></div></div>
+        <div class="issue-item"><div class="issue-dot open"></div><div><div class="issue-text">テスト環境の構築遅延</div><div class="issue-status">重要度: 中 / XYZ社側に起因</div></div></div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px">感情分析</div>
+        <div style="display:flex;gap:8px;align-items:center"><div class="pc-alert alert-high">&#9888; ネガティブ傾向検出</div><div style="font-size:12px;color:var(--text3)">フリーランス側に工数超過のストレスを示唆する表現あり</div></div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px">推奨アクション</div>
+        <div class="issue-item"><div class="issue-dot progress"></div><div class="issue-text">Kamon主導でスコープ再定義MTGを緊急設定（優先度: 最高）</div></div>
+        <div class="issue-item"><div class="issue-dot progress"></div><div class="issue-text">鈴木さんの工数超過分について追加請求の検討（優先度: 高）</div></div>
+        <div class="issue-item"><div class="issue-dot progress"></div><div class="issue-text">三者面談で期待値を再すり合わせ（優先度: 高）</div></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+        <button class="btn btn-primary" onclick="showToast('&#10003; 分析結果を案件に保存しました')">&#10003; この分析を案件に保存</button>
+        <button class="btn btn-ghost" onclick="showToast('&#128203; レポートをエクスポートしました')">&#128203; レポート出力</button>
+      </div>
+    </div>`;
+    showToast('&#129302; AI分析が完了しました');
+  },2000);
+}
+
+function openNewProject(){document.getElementById('newProjectModal').classList.add('show')}
+function closeModal(){document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('show'))}
+document.querySelectorAll('.modal-overlay').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m)closeModal()})});
+
+function toggleReportEdit(id){
+  const view=document.getElementById('report-'+id+'-view');
+  const edit=document.getElementById('report-'+id+'-edit');
+  const btn=document.getElementById('edit-'+id+'-btn');
+  if(edit.style.display==='none'){
+    view.style.display='none';edit.style.display='block';
+    btn.innerHTML='&#10003; 保存する';btn.className='btn btn-primary';
+  }else{
+    view.style.display='';edit.style.display='none';
+    btn.innerHTML='&#9998; 編集する';btn.className='btn btn-ghost';
+    showToast('&#10003; 業務報告書を保存しました');
+  }
+}
+
+function openInvoiceEdit(company,hours,rate,amount){
+  document.getElementById('inv-hours').value=hours;
+  document.getElementById('inv-rate').value=rate;
+  document.getElementById('inv-amount').value=amount;
+  document.getElementById('invoiceEditModal').classList.add('show');
+}
+
+let toastTimeout;
+function showToast(msg){const t=document.getElementById('toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>t.classList.remove('show'),3000)}
+
+// AI Feedback
+const toneLabels={1:'やんわり',2:'丁寧',3:'ビジネスライク',4:'率直',5:'警告'};
+const toneSlider=document.getElementById('aif-tone');
+if(toneSlider)toneSlider.addEventListener('input',function(){document.getElementById('aif-tone-label').textContent=toneLabels[this.value]});
+
+let selectedDir=1;
+function selectDir(d){
+  selectedDir=d;
+  [1,2,3].forEach(i=>{
+    const el=document.getElementById('aif-dir'+i);
+    el.style.borderColor=i===d?'var(--primary)':'var(--border)';
+    el.querySelector('div:nth-child(2)').style.color=i===d?'var(--primary-light)':'var(--text)';
+  });
+}
+
+function openAiFeedbackFor(){
+  showScreen('aifeedback');
+}
+
+function generateAiFeedback(){
+  const step3=document.getElementById('aif-step3');
+  step3.style.display='block';
+  const typing=document.getElementById('aif-typing');
+  typing.style.display='inline-flex';
+  const preview=document.getElementById('aif-preview');
+  preview.innerHTML='';
+  setTimeout(()=>{
+    typing.style.display='none';
+    const dirTexts={1:['XYZ社 山本部長','鈴木太郎さんの業務環境改善に関するご相談'],2:['鈴木太郎さん','株式会社XYZ 山本部長へのご報告'],3:['XYZ社 山本部長 / 鈴木太郎さん','プロジェクト進捗に関するご相談']};
+    const dt=dirTexts[selectedDir];
+    preview.innerHTML=`
+      <div style="font-weight:800;color:var(--text);margin-bottom:12px">件名: ${dt[1]}</div>
+      <div style="margin-bottom:12px">${dt[0]}様</div>
+      <div style="margin-bottom:12px">いつもお世話になっております。<br>Kamon &Agentチームでございます。</div>
+      <div style="margin-bottom:12px">プロジェクトの進捗について、定量データをもとにいくつかご相談させていただきたく存じます。</div>
+      <div style="font-weight:800;color:var(--text);margin-bottom:8px">■ 現状の課題</div>
+      <div style="margin-bottom:12px">
+        ・直近2ヶ月で仕様変更が計5件発生し、当初見積りから工数が約40%増加しております<br>
+        ・テスト環境の構築が予定（3/10）より10日遅延しており、結合テストの開始に影響が出ています<br>
+        ・このペースでは当初の納期（5月末）に対して2-3週間の遅延リスクがあります
+      </div>
+      <div style="font-weight:800;color:var(--text);margin-bottom:8px">■ AI分析データ（根拠）</div>
+      <div style="margin-bottom:12px">
+        ・健全性スコア: 42/100（注意域）<br>
+        ・進捗率: 30%（予定比 -20%）<br>
+        ・議事録分析: ネガティブ感情スコアが先月比+35%
+      </div>
+      <div style="font-weight:800;color:var(--text);margin-bottom:8px">■ ご提案</div>
+      <div style="margin-bottom:12px">
+        1. スコープの再定義MTGの開催（来週中を推奨）<br>
+        2. テスト環境の提供期限の再確定（3/25を目標）<br>
+        3. 追加工数分の契約条件見直し
+      </div>
+      <div style="color:var(--text3)">本内容はKamonのAI品質管理システム「&Base」の分析データに基づいております。<br>ご質問・ご不明点がございましたら、お気軽にお申し付けください。</div>
+    `;
+    showToast('&#129302; AI文面の生成が完了しました');
+  },1500);
+}
+</script>
+</body>
+</html>
